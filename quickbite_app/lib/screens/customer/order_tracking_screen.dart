@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../models/models.dart';
 import '../../services/order_service.dart';
+import '../../app_config.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 
@@ -59,22 +60,26 @@ class OrderTrackingScreen extends StatelessWidget {
                   width: 44,
                   height: 44,
                   alignment: Alignment.center,
-                  decoration: const BoxDecoration(color: AppColors.textPrimary, shape: BoxShape.circle),
-                  child: Text('AR', style: AppText.label(Colors.white)),
+                  decoration: const BoxDecoration(color: AppColors.primarySoft, shape: BoxShape.circle),
+                  child: const Icon(Icons.pedal_bike, color: AppColors.primary, size: 22),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('Ahmed Raza', style: AppText.bodyMedium()),
-                    Text('Your rider · Bike LEA-4821', style: AppText.caption()),
+                    Text(order.status == OrderStatus.delivered ? 'Order delivered' : 'Rider is on the way',
+                        style: AppText.bodyMedium()),
+                    Text(order.status == OrderStatus.delivered
+                        ? 'Enjoy your meal!'
+                        : 'Your food will reach ${order.address}', style: AppText.caption()),
                   ]),
                 ),
-                AppIconButton(
-                  icon: Icons.phone_outlined,
-                  size: 40,
-                  soft: true,
-                  onTap: () => showAppSnack(context, 'Rider ko call: +92 300 7654321'),
-                ),
+                if (AppConfig.supportPhone.isNotEmpty)
+                  AppIconButton(
+                    icon: Icons.phone_outlined,
+                    size: 40,
+                    soft: true,
+                    onTap: () => showAppSnack(context, 'Call us: ${AppConfig.supportPhone}'),
+                  ),
               ]),
             ),
             const SizedBox(height: 14),

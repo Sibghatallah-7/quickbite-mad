@@ -5,8 +5,10 @@ import '../../services/auth_service.dart';
 import '../../services/cart_service.dart';
 import '../../services/menu_service.dart';
 import '../../services/order_service.dart';
+import '../../app_config.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
+import 'customer_shell.dart';
 import '../../widgets/food_widgets.dart';
 import '../auth/login_screen.dart';
 
@@ -72,7 +74,11 @@ class ProfileScreen extends StatelessWidget {
     final favCount = context.watch<MenuService>().favourites.length;
 
     return ListView(padding: const EdgeInsets.fromLTRB(24, 8, 24, 24), children: [
-      Text('Profile', style: AppText.h1()),
+      Row(children: [
+        AppIconButton(icon: Icons.chevron_left, size: 40, onTap: () => CustomerShell.of(context)?.goBack()),
+        const SizedBox(width: 12),
+        Text('Profile', style: AppText.h1()),
+      ]),
       const SizedBox(height: 16),
       AppCard(
         child: Row(children: [
@@ -113,7 +119,7 @@ class ProfileScreen extends StatelessWidget {
         ListRow(
           icon: Icons.credit_card,
           title: 'Payment methods',
-          subtitle: 'Cash, Visa •••• 4242',
+          subtitle: 'Cash or card at delivery',
           onTap: () => showAppSnack(context, 'Checkout par payment method chunein.'),
         ),
         ListRow(icon: Icons.favorite_border, title: 'Favourites', onTap: () => showFavouritesSheet(context)),
@@ -125,7 +131,7 @@ class ProfileScreen extends StatelessWidget {
         ListRow(
           icon: Icons.help_outline,
           title: 'Help & Support',
-          onTap: () => showAppSnack(context, 'Support: help@quickbite.com · 051-111-222-333'),
+          onTap: () => showAppSnack(context, AppConfig.supportText),
         ),
       ]),
       const SizedBox(height: 16),

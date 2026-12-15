@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../models/models.dart';
 import '../theme/app_theme.dart';
 
@@ -69,6 +70,7 @@ class AppTextField extends StatefulWidget {
   final String? Function(String?)? validator;
   final int maxLines;
   final Widget? suffix;
+  final List<TextInputFormatter>? inputFormatters;
 
   const AppTextField({
     super.key,
@@ -81,6 +83,7 @@ class AppTextField extends StatefulWidget {
     this.validator,
     this.maxLines = 1,
     this.suffix,
+    this.inputFormatters,
   });
 
   @override
@@ -101,6 +104,7 @@ class _AppTextFieldState extends State<AppTextField> {
         controller: widget.controller,
         obscureText: widget.password && _hidden,
         keyboardType: widget.keyboardType,
+        inputFormatters: widget.inputFormatters,
         validator: widget.validator,
         maxLines: widget.maxLines,
         style: AppText.body(),

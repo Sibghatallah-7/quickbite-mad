@@ -4,6 +4,7 @@ import '../../models/models.dart';
 import '../../services/menu_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
+import 'admin_shell.dart';
 import 'edit_item_screen.dart';
 
 class ManageMenuScreen extends StatefulWidget {
@@ -44,6 +45,8 @@ class _ManageMenuScreenState extends State<ManageMenuScreen> {
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 24),
         child: Row(children: [
+          AppIconButton(icon: Icons.chevron_left, size: 40, onTap: () => AdminShell.of(context)?.goBack()),
+          const SizedBox(width: 12),
           Expanded(child: Text('Manage Menu', style: AppText.h1())),
           SizedBox(
             width: 120,

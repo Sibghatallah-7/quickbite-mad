@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../services/menu_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
+import 'customer_shell.dart';
 import '../../widgets/food_widgets.dart';
 
 class MenuScreen extends StatefulWidget {
@@ -37,6 +38,8 @@ class _MenuScreenState extends State<MenuScreen> {
         child: SizedBox(
           height: 44,
           child: Row(children: [
+            AppIconButton(icon: Icons.chevron_left, size: 40, onTap: () => CustomerShell.of(context)?.goBack()),
+            const SizedBox(width: 12),
             Expanded(
               child: _searching
                   ? TextField(

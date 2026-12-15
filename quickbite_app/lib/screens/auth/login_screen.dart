@@ -25,8 +25,8 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _email = TextEditingController(text: 'ali.khan@gmail.com');
-  final _password = TextEditingController(text: 'ali12345');
+  final _email = TextEditingController();
+  final _password = TextEditingController();
   bool _loading = false;
 
   @override
@@ -96,27 +96,6 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
             const SizedBox(height: 4),
             PrimaryButton(label: 'Login', loading: _loading, onPressed: _login),
-            const SizedBox(height: 18),
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: AppColors.primarySoft.withValues(alpha: 0.6),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Icon(Icons.shield_outlined, size: 20, color: AppColors.primary),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    'One login for everyone. Admin accounts open the Dashboard automatically.',
-                    style: AppText.caption(AppColors.textPrimary),
-                  ),
-                ),
-              ]),
-            ),
-            const SizedBox(height: 12),
-            Text('Demo: admin@quickbite.com / admin123',
-                textAlign: TextAlign.center, style: AppText.caption()),
             const SizedBox(height: 40),
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               Text('New to QuickBite? ', style: AppText.body(AppColors.textSecondary)),

@@ -1,11 +1,11 @@
 {
-    "name": "user_app",
-    "short_name": "user_app",
+    "name": "QuickBite",
+    "short_name": "QuickBite",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#F15A24",
+    "theme_color": "#F15A24",
+    "description": "QuickBite food delivery: order burgers, pizza and biryani.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../services/cart_service.dart';
+import '../../app_config.dart';
 import '../../widgets/app_drawer.dart';
 import '../../widgets/common.dart';
 import 'cart_screen.dart';
@@ -25,7 +26,16 @@ class CustomerShellState extends State<CustomerShell> {
   late int _index = widget.initialTab;
   String? menuCategory;
 
+  final List<int> _history = [];
+
+  /// Back to the previous tab (Home if there is none).
+  void goBack() => setState(() {
+        _index = _history.isNotEmpty ? _history.removeLast() : 0;
+        if (_index == 0) _history.clear();
+      });
+
   void goTo(int tab, {String? category}) => setState(() {
+        if (tab != _index) _history.add(_index);
         _index = tab;
         if (category != null) menuCategory = category;
       });
@@ -33,7 +43,12 @@ class CustomerShellState extends State<CustomerShell> {
   @override
   Widget build(BuildContext context) {
     final cartCount = context.watch<CartService>().count;
-    return Scaffold(
+    return PopScope(
+      canPop: _index == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) goBack();
+      },
+      child: Scaffold(
       drawer: AppDrawer(
         roleLabel: 'Customer',
         onLogout: () => logoutAndGoToLogin(context),
@@ -47,7 +62,7 @@ class CustomerShellState extends State<CustomerShell> {
           DrawerEntry(Icons.location_on_outlined, 'Delivery address', () => editAddressDialog(context)),
           DrawerEntry(Icons.person_outline, 'Profile', () => goTo(3), selected: _index == 3),
           DrawerEntry(Icons.help_outline, 'Help & Support',
-              () => showAppSnack(context, 'Support: help@quickbite.com · 051-111-222-333')),
+              () => showAppSnack(context, AppConfig.supportText)),
         ],
       ),
       body: SafeArea(
@@ -61,7 +76,7 @@ class CustomerShellState extends State<CustomerShell> {
       ),
       bottomNavigationBar: AppBottomNav(
         index: _index,
-        onTap: (i) => setState(() => _index = i),
+        onTap: (i) => goTo(i),
         items: const [
           BottomNavItem(Icons.home_outlined, Icons.home_rounded, 'Home'),
           BottomNavItem(Icons.restaurant_outlined, Icons.restaurant, 'Menu'),
@@ -69,6 +84,6 @@ class CustomerShellState extends State<CustomerShell> {
           BottomNavItem(Icons.person_outline, Icons.person, 'Profile'),
         ],
       ),
-    );
+    ));
   }
 }

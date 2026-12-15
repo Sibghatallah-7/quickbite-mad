@@ -15,7 +15,10 @@ class ItemDetailScreen extends StatefulWidget {
 }
 
 class _ItemDetailScreenState extends State<ItemDetailScreen> {
-  bool _large = false;
+  // Items with sizes: each size has its own quantity, so the customer can
+  // order Regular and Large together. Items without sizes use _qty.
+  int _regularQty = 1;
+  int _largeQty = 0;
   final Set<Extra> _extras = {};
   int _qty = 1;
 
@@ -26,9 +29,13 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     if (food == null) {
       return const Scaffold(body: Center(child: Text('This item was removed.')));
     }
-    final unit = food.price +
-        (_large ? largeSizeExtraPrice : 0) +
-        _extras.fold<int>(0, (s, e) => s + e.price);
+    final extrasPrice = _extras.fold<int>(0, (s, e) => s + e.price);
+    final regularUnit = food.price + extrasPrice;
+    final largeUnit = food.price + largeSizeExtraPrice + extrasPrice;
+    final total = food.hasSizes
+        ? regularUnit * _regularQty + largeUnit * _largeQty
+        : regularUnit * _qty;
+    final count = food.hasSizes ? _regularQty + _largeQty : _qty;
     final fav = menu.isFavourite(food.id);
 
     return Scaffold(
@@ -74,14 +81,15 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
                 if (food.hasSizes) ...[
                   const SizedBox(height: 14),
                   Text('Choose size', style: AppText.h3()),
-                  const SizedBox(height: 14),
-                  Row(children: [
-                    Expanded(child: _sizeBox('Regular', formatRs(food.price), !_large, () => setState(() => _large = false))),
-                    const SizedBox(width: 12),
-                    Expanded(
-                        child: _sizeBox('Large', '+ ${formatRs(largeSizeExtraPrice)}', _large,
-                            () => setState(() => _large = true))),
-                  ]),
+                  const SizedBox(height: 4),
+                  Text('Dono size bhi le sakte hain, har ek ki tadaad alag chunein.',
+                      style: AppText.caption()),
+                  const SizedBox(height: 12),
+                  _sizeRow('Regular', formatRs(food.price), _regularQty,
+                      (v) => setState(() => _regularQty = v)),
+                  const SizedBox(height: 10),
+                  _sizeRow('Large', '${formatRs(food.price + largeSizeExtraPrice)} (+ ${formatRs(largeSizeExtraPrice)})',
+                      _largeQty, (v) => setState(() => _largeQty = v)),
                 ],
                 if (food.hasExtras) ...[
                   const SizedBox(height: 14),
@@ -100,20 +108,18 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
           ),
           padding: EdgeInsets.fromLTRB(24, 16, 24, 16 + MediaQuery.of(context).padding.bottom),
           child: Row(children: [
-            QtyStepper(
-              qty: _qty,
-              onMinus: () => setState(() => _qty = _qty > 1 ? _qty - 1 : 1),
-              onPlus: () => setState(() => _qty++),
-            ),
-            const SizedBox(width: 14),
+            if (!food.hasSizes) ...[
+              QtyStepper(
+                qty: _qty,
+                onMinus: () => setState(() => _qty = _qty > 1 ? _qty - 1 : 1),
+                onPlus: () => setState(() => _qty++),
+              ),
+              const SizedBox(width: 14),
+            ],
             Expanded(
               child: PrimaryButton(
-                label: 'Add · ${formatRs(unit * _qty)}',
-                onPressed: () {
-                  context.read<CartService>().add(food, large: _large, extras: _extras.toList(), qty: _qty);
-                  showAppSnack(context, '${food.name} ×$_qty added to cart');
-                  Navigator.pop(context);
-                },
+                label: count == 0 ? 'Size chunein' : 'Add $count · ${formatRs(total)}',
+                onPressed: count == 0 ? null : () => _addToCart(food),
               ),
             ),
           ]),
@@ -122,28 +128,57 @@ class _ItemDetailScreenState extends State<ItemDetailScreen> {
     );
   }
 
+  void _addToCart(FoodItem food) {
+    final cart = context.read<CartService>();
+    final extras = _extras.toList();
+    final parts = <String>[];
+    if (food.hasSizes) {
+      if (_regularQty > 0) {
+        cart.add(food, extras: extras, qty: _regularQty);
+        parts.add('$_regularQty Regular');
+      }
+      if (_largeQty > 0) {
+        cart.add(food, large: true, extras: extras, qty: _largeQty);
+        parts.add('$_largeQty Large');
+      }
+    } else {
+      cart.add(food, extras: extras, qty: _qty);
+      parts.add('×$_qty');
+    }
+    showAppSnack(context, '${food.name} ${parts.join(' + ')} added to cart');
+    Navigator.pop(context);
+  }
+
   Widget _meta(IconData i, String t, Color c) => Row(mainAxisSize: MainAxisSize.min, children: [
         Icon(i, size: 16, color: c),
         const SizedBox(width: 4),
         Text(t, style: AppText.caption()),
       ]);
 
-  Widget _sizeBox(String title, String sub, bool selected, VoidCallback onTap) {
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
-        decoration: BoxDecoration(
-          color: selected ? AppColors.primarySoft : AppColors.surface,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: selected ? AppColors.primary : AppColors.border, width: 1.5),
-        ),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(title, style: AppText.bodyMedium()),
-          Text(sub, style: AppText.caption(selected ? AppColors.primary : AppColors.textSecondary)),
-        ]),
+  /// One size with its own quantity. 0 means this size is not ordered.
+  Widget _sizeRow(String title, String price, int qty, ValueChanged<int> onChanged) {
+    final selected = qty > 0;
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 150),
+      padding: const EdgeInsets.fromLTRB(15, 10, 10, 10),
+      decoration: BoxDecoration(
+        color: selected ? AppColors.primarySoft : AppColors.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: selected ? AppColors.primary : AppColors.border, width: 1.5),
       ),
+      child: Row(children: [
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: AppText.bodyMedium()),
+            Text(price, style: AppText.caption(selected ? AppColors.primary : AppColors.textSecondary)),
+          ]),
+        ),
+        QtyStepper(
+          qty: qty,
+          onMinus: () => onChanged(qty > 0 ? qty - 1 : 0),
+          onPlus: () => onChanged(qty + 1),
+        ),
+      ]),
     );
   }
 

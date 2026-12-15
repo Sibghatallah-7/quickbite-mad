@@ -8,6 +8,7 @@ import '../../services/order_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
 import 'cart_screen.dart';
+import 'customer_shell.dart';
 import 'order_tracking_screen.dart';
 
 class MyOrdersScreen extends StatefulWidget {
@@ -49,7 +50,15 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
     final list = _active ? active : past;
 
     return ListView(padding: const EdgeInsets.fromLTRB(24, 8, 24, 24), children: [
-      Text('My Orders', style: AppText.h1()),
+      Row(children: [
+        AppIconButton(
+          icon: Icons.chevron_left,
+          size: 40,
+          onTap: () => CustomerShell.of(context)?.goBack(),
+        ),
+        const SizedBox(width: 12),
+        Text('My Orders', style: AppText.h1()),
+      ]),
       const SizedBox(height: 14),
       Container(
         height: 46,

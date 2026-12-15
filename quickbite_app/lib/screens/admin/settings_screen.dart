@@ -4,6 +4,7 @@ import '../../services/auth_service.dart';
 import '../../services/store_settings.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common.dart';
+import 'admin_shell.dart';
 import '../customer/profile_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -22,7 +23,11 @@ class SettingsScreen extends StatelessWidget {
     final admins = auth.admins;
 
     return ListView(padding: const EdgeInsets.fromLTRB(24, 8, 24, 24), children: [
-      Text('Settings', style: AppText.h1()),
+      Row(children: [
+        AppIconButton(icon: Icons.chevron_left, size: 40, onTap: () => AdminShell.of(context)?.goBack()),
+        const SizedBox(width: 12),
+        Text('Settings', style: AppText.h1()),
+      ]),
       const SizedBox(height: 16),
       AppCard(
         child: Row(children: [

@@ -5,7 +5,7 @@ import 'backend.dart';
 
 /// Emails that get the admin role. Everyone else is a customer.
 /// Keep this list in sync with `firestore.rules`.
-const adminEmails = ['admin@quickbite.com', 'manager@quickbite.com'];
+const adminEmails = ['admin@quickbite.com'];
 
 class _Account {
   final String password;
@@ -16,9 +16,9 @@ class _Account {
 /// One login for everyone. The account's role decides which panel opens.
 ///
 /// With Firebase: Firebase Auth checks the password and the `users/{uid}`
-/// document holds the profile and role. The demo accounts below are created in
-/// Firebase the first time someone logs in with them, so a fresh project works.
-/// Without Firebase (Linux, tests): the same accounts live in memory.
+/// document holds the profile and role. Admin accounts are made in the Firebase
+/// console (Authentication > Add user) with an email listed in [adminEmails].
+/// Without Firebase (Linux, tests): the demo accounts below live in memory.
 class AuthService extends ChangeNotifier {
   final Map<String, _Account> _accounts = {
     'admin@quickbite.com': _Account(
@@ -73,13 +73,12 @@ class AuthService extends ChangeNotifier {
     final snap = await ref.get();
     if (snap.exists) return AppUser.fromMap(fbUser.uid, snap.data()!);
     final email = (fbUser.email ?? '').toLowerCase();
-    final demo = _accounts[email]?.user;
     final user = AppUser(
       id: fbUser.uid,
-      name: name ?? demo?.name ?? _nameFromEmail(email),
+      name: name ?? _nameFromEmail(email),
       email: email,
-      phone: phone ?? demo?.phone ?? '',
-      address: demo?.address ?? 'Islamabad',
+      phone: phone ?? '',
+      address: 'Islamabad',
       role: adminEmails.contains(email) ? UserRole.admin : UserRole.customer,
     );
     await ref.set({...user.toMap(), 'favourites': <String>[]});
@@ -120,20 +119,6 @@ class AuthService extends ChangeNotifier {
       await _afterSignIn(await _profileFor(cred.user!));
       return null;
     } on FirebaseAuthException catch (e) {
-      // First login with a demo account on a fresh project: create it.
-      final demo = _accounts[email];
-      final notFound = e.code == 'user-not-found' || e.code == 'invalid-credential' ||
-          e.code == 'INVALID_LOGIN_CREDENTIALS';
-      if (notFound && demo != null && demo.password == password) {
-        try {
-          final cred = await auth.createUserWithEmailAndPassword(email: email, password: password);
-          await _afterSignIn(await _profileFor(cred.user!));
-          return null;
-        } on FirebaseAuthException catch (e2) {
-          if (e2.code == 'email-already-in-use') return 'Password ghalat hai.';
-          return _authError(e2);
-        }
-      }
       return _authError(e);
     } catch (e) {
       debugPrint('QuickBite: login failed: $e');

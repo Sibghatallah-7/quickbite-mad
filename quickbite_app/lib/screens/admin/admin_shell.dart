@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../services/order_service.dart';
+import '../../app_config.dart';
 import '../../widgets/app_drawer.dart';
 import '../../widgets/common.dart';
 import '../customer/profile_screen.dart' show logoutAndGoToLogin;
@@ -25,16 +26,36 @@ class AdminShellState extends State<AdminShell> {
 
   /// Jump to the Orders tab, optionally with a filter (e.g. pending).
   void openOrders({int filter = 0}) {
-    setState(() => _index = 2);
+    goTo(2);
     WidgetsBinding.instance.addPostFrameCallback((_) => _ordersKey.currentState?.setFilter(filter));
   }
 
-  void goTo(int i) => setState(() => _index = i);
+  /// Tabs visited before the current one, so Back returns to where you were.
+  final List<int> _history = [];
+
+  void goTo(int i) {
+    if (i == _index) return;
+    setState(() {
+      _history.add(_index);
+      _index = i;
+    });
+  }
+
+  /// Back to the previous tab (Dashboard if there is none).
+  void goBack() => setState(() {
+        _index = _history.isNotEmpty ? _history.removeLast() : 0;
+        if (_index == 0) _history.clear();
+      });
 
   @override
   Widget build(BuildContext context) {
     final pending = context.watch<OrderService>().pendingCount;
-    return Scaffold(
+    return PopScope(
+      canPop: _index == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) goBack();
+      },
+      child: Scaffold(
       drawer: AppDrawer(
         roleLabel: 'Admin',
         onLogout: () => logoutAndGoToLogin(context),
@@ -45,7 +66,7 @@ class AdminShellState extends State<AdminShell> {
           DrawerEntry(Icons.schedule, 'Pending Orders', () => openOrders(filter: 1), badge: pending),
           DrawerEntry(Icons.settings_outlined, 'Settings', () => goTo(3), selected: _index == 3),
           DrawerEntry(Icons.help_outline, 'Help',
-              () => showAppSnack(context, 'Support: help@quickbite.com · 051-111-222-333')),
+              () => showAppSnack(context, AppConfig.supportText)),
         ],
       ),
       body: SafeArea(
@@ -67,6 +88,6 @@ class AdminShellState extends State<AdminShell> {
           BottomNavItem(Icons.settings_outlined, Icons.settings, 'Settings'),
         ],
       ),
-    );
+    ));
   }
 }
