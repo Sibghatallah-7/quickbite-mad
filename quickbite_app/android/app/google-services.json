@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "49894949493",
+    "project_id": "quickbite-f4eec",
+    "storage_bucket": "quickbite-f4eec.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:49894949493:android:299525cd2ddbd89f7f6e3c",
+        "android_client_info": {
+          "package_name": "com.quickbite.user_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC_UcTtQdM_I7Rp2GkiKY_QOMwEClJtk7I"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

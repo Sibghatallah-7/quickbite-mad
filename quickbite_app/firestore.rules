@@ -1,0 +1,54 @@
+rules_version = '2';
+
+// QuickBite security rules.
+// Admin emails must match `adminEmails` in lib/services/auth_service.dart.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function myEmail() { return request.auth.token.email; }
+    function adminEmail() { return myEmail() in ['admin@quickbite.com', 'manager@quickbite.com']; }
+    function isAdmin() {
+      return signedIn() &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    // Profiles. A user can create their own; only admin emails may be admins.
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow create: if signedIn() && request.auth.uid == uid &&
+        (request.resource.data.role == 'customer' ||
+         (request.resource.data.role == 'admin' && adminEmail()));
+      allow update: if signedIn() && request.auth.uid == uid &&
+        request.resource.data.role == resource.data.role;
+    }
+
+    // Menu: everyone signed in can read, only admins can change.
+    match /menu/{itemId} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    // Store settings (delivery fee, accepting orders...).
+    match /settings/{doc} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    // Orders: customers create and read their own, admins see and update all.
+    match /orders/{orderId} {
+      allow create: if signedIn() &&
+        request.resource.data.customerEmail == myEmail() &&
+        request.resource.data.status == 'pending';
+      allow read: if isAdmin() || (signedIn() && resource.data.customerEmail == myEmail());
+      allow update, delete: if isAdmin();
+    }
+
+    // Shared order-number counter: may only go up by one.
+    match /meta/counters {
+      allow read: if signedIn();
+      allow write: if signedIn() &&
+        (resource == null || request.resource.data.nextOrder == resource.data.nextOrder + 1);
+    }
+  }
+}
