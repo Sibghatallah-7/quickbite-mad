@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../models/models.dart';
@@ -353,6 +354,10 @@ class StatusBadge extends StatelessWidget {
   }
 }
 
+/// Shows a food photo. [path] can be:
+/// - an asset path (the preset pictures, e.g. `assets/images/zinger_burger.png`),
+/// - a `data:image/...;base64,...` string (a photo the admin added from their phone),
+/// - an `http(s)://` link.
 class FoodImage extends StatelessWidget {
   final String path;
   final double? width;
@@ -361,23 +366,45 @@ class FoodImage extends StatelessWidget {
 
   const FoodImage(this.path, {super.key, this.width, this.height, this.radius = 12});
 
-  @override
-  Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(radius),
-      child: Image.asset(
-        path,
+  // Decoded phone photos, so lists don't decode the same base64 on every rebuild.
+  static final Map<String, Uint8List> _decoded = {};
+
+  static Uint8List? _bytes(String dataUrl) {
+    final cached = _decoded[dataUrl];
+    if (cached != null) return cached;
+    final comma = dataUrl.indexOf(',');
+    if (comma < 0) return null;
+    try {
+      final bytes = base64Decode(dataUrl.substring(comma + 1));
+      if (_decoded.length > 60) _decoded.clear();
+      _decoded[dataUrl] = bytes;
+      return bytes;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Widget _fallback(BuildContext context, Object error, StackTrace? stack) => Container(
         width: width,
         height: height,
-        fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => Container(
-          width: width,
-          height: height,
-          color: AppColors.primarySoft,
-          child: const Icon(Icons.fastfood_outlined, color: AppColors.primary),
-        ),
-      ),
-    );
+        color: AppColors.primarySoft,
+        child: const Icon(Icons.fastfood_outlined, color: AppColors.primary),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final Widget img;
+    if (path.startsWith('data:image')) {
+      final bytes = _bytes(path);
+      img = bytes == null
+          ? _fallback(context, 'bad image', null)
+          : Image.memory(bytes, width: width, height: height, fit: BoxFit.cover, gaplessPlayback: true, errorBuilder: _fallback);
+    } else if (path.startsWith('http')) {
+      img = Image.network(path, width: width, height: height, fit: BoxFit.cover, errorBuilder: _fallback);
+    } else {
+      img = Image.asset(path, width: width, height: height, fit: BoxFit.cover, errorBuilder: _fallback);
+    }
+    return ClipRRect(borderRadius: BorderRadius.circular(radius), child: img);
   }
 }
 

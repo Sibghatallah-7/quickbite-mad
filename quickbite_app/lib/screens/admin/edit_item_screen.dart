@@ -1,4 +1,7 @@
+import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../../services/menu_service.dart';
 import '../../theme/app_theme.dart';
@@ -46,20 +49,89 @@ class _EditItemScreenState extends State<EditItemScreen> {
     super.dispose();
   }
 
+  bool _loadingPhoto = false;
+
+  /// Camera works on Android/iOS and on phone browsers; desktop has no camera picker.
+  bool get _cameraSupported =>
+      kIsWeb || defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS;
+
+  /// Picks a photo from the phone (gallery or camera), shrinks it and keeps it as a
+  /// base64 data string. It is saved inside the menu item, so customers see it on
+  /// every phone and on the web, without needing Firebase Storage.
+  Future<void> _pickFromDevice(ImageSource source) async {
+    setState(() => _loadingPhoto = true);
+    try {
+      final file = await ImagePicker().pickImage(
+        source: source,
+        maxWidth: 600,
+        maxHeight: 600,
+        imageQuality: 60,
+      );
+      if (file == null) return; // user cancelled
+      final bytes = await file.readAsBytes();
+      if (bytes.length > 700 * 1024) {
+        if (mounted) showAppSnack(context, 'Photo bohat bari hai, koi aur photo try karein');
+        return;
+      }
+      final mime = (file.mimeType ?? '').startsWith('image/') ? file.mimeType! : 'image/jpeg';
+      if (!mounted) return;
+      setState(() => _image = 'data:$mime;base64,${base64Encode(bytes)}');
+    } catch (e) {
+      if (mounted) {
+        showAppSnack(context,
+            source == ImageSource.camera ? 'Camera nahi khul saka' : 'Photo nahi mil saki, dobara try karein');
+      }
+    } finally {
+      if (mounted) setState(() => _loadingPhoto = false);
+    }
+  }
+
   void _pickPhoto() {
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
       backgroundColor: AppColors.bg,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       builder: (ctx) => SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('Choose photo', style: AppText.h2()),
             const SizedBox(height: 14),
+            Text('Add from mobile', style: AppText.label()),
+            const SizedBox(height: 8),
+            Row(children: [
+              Expanded(
+                child: _SourceButton(
+                  icon: Icons.photo_library_outlined,
+                  label: 'Gallery',
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    _pickFromDevice(ImageSource.gallery);
+                  },
+                ),
+              ),
+              if (_cameraSupported) ...[
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _SourceButton(
+                    icon: Icons.photo_camera_outlined,
+                    label: 'Camera',
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      _pickFromDevice(ImageSource.camera);
+                    },
+                  ),
+                ),
+              ],
+            ]),
+            const SizedBox(height: 18),
+            Text('Or pick a ready picture', style: AppText.label()),
+            const SizedBox(height: 8),
             GridView.count(
               crossAxisCount: 3,
               shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
               crossAxisSpacing: 10,
               mainAxisSpacing: 10,
               children: [
@@ -86,6 +158,7 @@ class _EditItemScreenState extends State<EditItemScreen> {
   }
 
   void _save() {
+    if (_loadingPhoto) return;
     if (!_formKey.currentState!.validate()) return;
     final menu = context.read<MenuService>();
     final price = int.parse(_price.text.trim());
@@ -139,6 +212,11 @@ class _EditItemScreenState extends State<EditItemScreen> {
                     height: 170,
                     child: Stack(fit: StackFit.expand, children: [
                       FoodImage(_image, radius: 16),
+                      if (_loadingPhoto)
+                        Container(
+                          decoration: BoxDecoration(color: Colors.black38, borderRadius: BorderRadius.circular(16)),
+                          child: const Center(child: CircularProgressIndicator(color: Colors.white)),
+                        ),
                       Positioned(
                         right: 12,
                         bottom: 12,
@@ -170,6 +248,7 @@ class _EditItemScreenState extends State<EditItemScreen> {
                       const SizedBox(height: 6),
                       DropdownButtonFormField<String>(
                         initialValue: _category,
+                        isExpanded: true,
                         style: AppText.body(),
                         icon: const Icon(Icons.keyboard_arrow_down),
                         decoration: InputDecoration(
@@ -243,6 +322,33 @@ class _EditItemScreenState extends State<EditItemScreen> {
                 Expanded(child: PrimaryButton(label: _isNew ? 'Add to Menu' : 'Save Changes', onPressed: _save)),
               ]),
             ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+class _SourceButton extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  const _SourceButton({required this.icon, required this.label, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.primarySoft,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          child: Column(children: [
+            Icon(icon, color: AppColors.primary, size: 26),
+            const SizedBox(height: 6),
+            Text(label, style: AppText.label(AppColors.primary)),
           ]),
         ),
       ),

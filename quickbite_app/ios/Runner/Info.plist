@@ -66,5 +66,9 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>QuickBite needs your photos so the admin can add a picture for a menu item.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>QuickBite uses the camera so the admin can take a picture of a menu item.</string>
 </dict>
 </plist>
